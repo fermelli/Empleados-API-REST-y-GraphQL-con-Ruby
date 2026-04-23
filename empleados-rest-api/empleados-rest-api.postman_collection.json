@@ -1,0 +1,310 @@
+{
+  "info": {
+    "name": "Empleados REST API",
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "description": "Colección para probar la API RESTful de Empleados.\n\nAntes de usar los endpoints que requieren `:id`, ejecuta **Crear Empleado** y copia el `id` del response.\n\nURL base: http://localhost:3001",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3001",
+      "type": "string"
+    },
+    {
+      "key": "empleado_id",
+      "value": "",
+      "type": "string",
+      "description": "Pega aquí el id retornado por Crear Empleado"
+    }
+  ],
+  "item": [
+    {
+      "name": "Listar empleados activos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/empleados",
+          "host": ["{{base_url}}"],
+          "path": ["empleados"]
+        },
+        "description": "Retorna todos los empleados con activo: true"
+      },
+      "response": []
+    },
+    {
+      "name": "Listar empleados por departamento",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/empleados?departamento=TI",
+          "host": ["{{base_url}}"],
+          "path": ["empleados"],
+          "query": [
+            {
+              "key": "departamento",
+              "value": "TI"
+            }
+          ]
+        },
+        "description": "Filtra empleados activos por departamento"
+      },
+      "response": []
+    },
+    {
+      "name": "Crear empleado",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  const body = pm.response.json();",
+              "  pm.collectionVariables.set('empleado_id', body.id);",
+              "  console.log('empleado_id guardado:', body.id);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"empleado\": {\n    \"nombre\": \"Maria\",\n    \"apellido\": \"Flores\",\n    \"ci\": \"4521789\",\n    \"cargo\": \"Desarrolladora Senior\",\n    \"departamento\": \"TI\",\n    \"fecha_ingreso\": \"2023-03-15\",\n    \"salario\": 8500.00\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/empleados",
+          "host": ["{{base_url}}"],
+          "path": ["empleados"]
+        },
+        "description": "Crea un empleado válido. El script de test guarda automáticamente el id en la variable `empleado_id`."
+      },
+      "response": []
+    },
+    {
+      "name": "Crear empleado — CI duplicado (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"empleado\": {\n    \"nombre\": \"Pedro\",\n    \"apellido\": \"Gomez\",\n    \"ci\": \"4521789\",\n    \"cargo\": \"Analista\",\n    \"departamento\": \"RRHH\",\n    \"fecha_ingreso\": \"2022-01-10\",\n    \"salario\": 6000.00\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/empleados",
+          "host": ["{{base_url}}"],
+          "path": ["empleados"]
+        },
+        "description": "Debe retornar 422 con error en el campo `ci`"
+      },
+      "response": []
+    },
+    {
+      "name": "Crear empleado — fecha futura (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"empleado\": {\n    \"nombre\": \"Ana\",\n    \"apellido\": \"Lopez\",\n    \"ci\": \"9999999\",\n    \"cargo\": \"Diseñadora\",\n    \"departamento\": \"Marketing\",\n    \"fecha_ingreso\": \"2030-01-01\",\n    \"salario\": 5000.00\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/empleados",
+          "host": ["{{base_url}}"],
+          "path": ["empleados"]
+        },
+        "description": "Debe retornar 422 con error en `fecha_ingreso`"
+      },
+      "response": []
+    },
+    {
+      "name": "Crear empleado — salario inválido (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"empleado\": {\n    \"nombre\": \"Luis\",\n    \"apellido\": \"Perez\",\n    \"ci\": \"1111111\",\n    \"cargo\": \"Pasante\",\n    \"departamento\": \"TI\",\n    \"fecha_ingreso\": \"2023-06-01\",\n    \"salario\": -500\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/empleados",
+          "host": ["{{base_url}}"],
+          "path": ["empleados"]
+        },
+        "description": "Debe retornar 422 con error en `salario`"
+      },
+      "response": []
+    },
+    {
+      "name": "Obtener empleado por ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/empleados/{{empleado_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["empleados", "{{empleado_id}}"]
+        },
+        "description": "Usa la variable `empleado_id` guardada al crear. Retorna 200 incluso si el empleado está inactivo."
+      },
+      "response": []
+    },
+    {
+      "name": "Obtener empleado — ID inexistente (404)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/empleados/000000000000000000000000",
+          "host": ["{{base_url}}"],
+          "path": ["empleados", "000000000000000000000000"]
+        },
+        "description": "Debe retornar 404"
+      },
+      "response": []
+    },
+    {
+      "name": "Actualizar empleado",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"empleado\": {\n    \"cargo\": \"Tech Lead\",\n    \"salario\": 9500.00\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/empleados/{{empleado_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["empleados", "{{empleado_id}}"]
+        },
+        "description": "Actualiza cargo y salario. Solo se envían los campos a modificar."
+      },
+      "response": []
+    },
+    {
+      "name": "Baja lógica (DELETE)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/empleados/{{empleado_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["empleados", "{{empleado_id}}"]
+        },
+        "description": "Establece activo: false. Retorna 204 sin body. El documento permanece en MongoDB."
+      },
+      "response": []
+    },
+    {
+      "name": "Verificar baja lógica — ya no aparece en listado",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/empleados",
+          "host": ["{{base_url}}"],
+          "path": ["empleados"]
+        },
+        "description": "Después del DELETE, el empleado NO debe aparecer aquí (está inactivo)"
+      },
+      "response": []
+    },
+    {
+      "name": "Verificar baja lógica — sigue existiendo por ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/empleados/{{empleado_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["empleados", "{{empleado_id}}"]
+        },
+        "description": "Después del DELETE, el empleado SÍ aparece por ID con activo: false"
+      },
+      "response": []
+    },
+    {
+      "name": "Reactivar empleado",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/empleados/{{empleado_id}}/reactivar",
+          "host": ["{{base_url}}"],
+          "path": ["empleados", "{{empleado_id}}", "reactivar"]
+        },
+        "description": "Reactiva un empleado con activo: false. Retorna 200 con activo: true."
+      },
+      "response": []
+    },
+    {
+      "name": "Reactivar empleado ya activo (422)",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/empleados/{{empleado_id}}/reactivar",
+          "host": ["{{base_url}}"],
+          "path": ["empleados", "{{empleado_id}}", "reactivar"]
+        },
+        "description": "Intentar reactivar un empleado que ya está activo. Debe retornar 422."
+      },
+      "response": []
+    }
+  ]
+}

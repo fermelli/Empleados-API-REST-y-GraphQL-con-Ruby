@@ -1,0 +1,290 @@
+---
+openapi: 3.0.1
+info:
+  title: Empleados REST API
+  version: v1
+  description: API RESTful para gestión de empleados con MongoDB y Ruby on Rails 7
+servers:
+  - url: http://localhost:3001
+    description: Development server
+paths:
+  /empleados:
+    get:
+      summary: Lista empleados activos
+      tags:
+        - Empleados
+      parameters:
+        - name: departamento
+          in: query
+          required: false
+          description: "Filtra por departamento (ej. TI, RRHH)"
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lista de empleados activos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/Empleado"
+              example:
+                - id: 65f1a2b3c4d5e6f7a8b9c0d1
+                  nombre: Maria
+                  apellido: Flores
+                  ci: '4521789'
+                  cargo: Desarrolladora Senior
+                  departamento: TI
+                  fecha_ingreso: '2023-03-15'
+                  salario: 8500.0
+                  activo: true
+                  created_at: '2026-04-23T14:30:00Z'
+                  updated_at: '2026-04-23T14:30:00Z'
+    post:
+      summary: Crea un empleado
+      tags:
+        - Empleados
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/EmpleadoInput"
+            example:
+              empleado:
+                nombre: Maria
+                apellido: Flores
+                ci: '4521789'
+                cargo: Desarrolladora Senior
+                departamento: TI
+                fecha_ingreso: '2023-03-15'
+                salario: 8500.0
+      responses:
+        '201':
+          description: Empleado creado exitosamente
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Empleado"
+              example:
+                id: 65f1a2b3c4d5e6f7a8b9c0d1
+                nombre: Maria
+                apellido: Flores
+                ci: '4521789'
+                cargo: Desarrolladora Senior
+                departamento: TI
+                fecha_ingreso: '2023-03-15'
+                salario: 8500.0
+                activo: true
+                created_at: '2026-04-23T14:30:00Z'
+                updated_at: '2026-04-23T14:30:00Z'
+        '422':
+          description: Validación fallida
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+              example:
+                errors:
+                  salario:
+                    - debe ser mayor a 0
+                  ci:
+                    - ya está en uso
+  "/empleados/{id}":
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID del empleado (BSON ObjectId)
+        schema:
+          type: string
+    get:
+      summary: Obtiene un empleado por ID
+      tags:
+        - Empleados
+      responses:
+        '200':
+          description: Empleado encontrado
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Empleado"
+        '404':
+          description: Empleado no encontrado
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+              example:
+                error: Empleado no encontrado
+    put:
+      summary: Actualiza un empleado
+      tags:
+        - Empleados
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/EmpleadoInput"
+            example:
+              empleado:
+                salario: 9500.0
+                cargo: Tech Lead
+      responses:
+        '200':
+          description: Empleado actualizado
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Empleado"
+        '422':
+          description: Validación fallida
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '404':
+          description: Empleado no encontrado
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    delete:
+      summary: Baja lógica de un empleado
+      tags:
+        - Empleados
+      responses:
+        '204':
+          description: "Empleado desactivado (activo: false). El documento se conserva en MongoDB."
+        '404':
+          description: Empleado no encontrado
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/empleados/{id}/reactivar":
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID del empleado (BSON ObjectId)
+        schema:
+          type: string
+    patch:
+      summary: Reactiva un empleado desactivado
+      tags:
+        - Empleados
+      responses:
+        '200':
+          description: Empleado reactivado exitosamente
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Empleado"
+        '422':
+          description: El empleado ya está activo
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+              example:
+                error: El empleado ya está activo
+        '404':
+          description: Empleado no encontrado
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    Empleado:
+      type: object
+      properties:
+        id:
+          type: string
+          example: 65f1a2b3c4d5e6f7a8b9c0d1
+        nombre:
+          type: string
+          example: Maria
+        apellido:
+          type: string
+          example: Flores
+        ci:
+          type: string
+          example: '4521789'
+        cargo:
+          type: string
+          example: Desarrolladora Senior
+        departamento:
+          type: string
+          example: TI
+        fecha_ingreso:
+          type: string
+          format: date
+          example: '2023-03-15'
+        salario:
+          type: number
+          format: float
+          example: 8500.0
+        activo:
+          type: boolean
+          example: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    EmpleadoInput:
+      type: object
+      required:
+        - nombre
+        - apellido
+        - ci
+        - cargo
+        - departamento
+        - fecha_ingreso
+        - salario
+      properties:
+        nombre:
+          type: string
+          example: Maria
+        apellido:
+          type: string
+          example: Flores
+        ci:
+          type: string
+          example: '4521789'
+        cargo:
+          type: string
+          example: Desarrolladora Senior
+        departamento:
+          type: string
+          example: TI
+        fecha_ingreso:
+          type: string
+          format: date
+          example: '2023-03-15'
+        salario:
+          type: number
+          format: float
+          example: 8500.0
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Empleado no encontrado
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          example:
+            salario:
+              - debe ser mayor a 0
+            ci:
+              - ya está en uso
