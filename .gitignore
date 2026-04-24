@@ -1,3 +1,9 @@
 *.md
 
 !README.md
+
+Presentacion_Ruby.html
+
+*.pdf
+*.docx
+*.xlsx

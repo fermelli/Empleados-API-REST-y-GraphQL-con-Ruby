@@ -1,0 +1,315 @@
+====================================================================
+  EMPLEADOS GRAPHQL API — GUÍA DE CONSUMO
+  Endpoint: http://localhost:3002/graphql
+  IDE:       http://localhost:3002/graphiql
+====================================================================
+
+Todas las operaciones se envían como POST a /graphql con:
+  Content-Type: application/json
+  Body: { "query": "...", "variables": { ... } }
+
+
+====================================================================
+  QUERIES
+====================================================================
+
+--------------------------------------------------------------------
+1. Listar todos los empleados activos
+--------------------------------------------------------------------
+
+{
+  "query": "{ empleados { id nombre apellido cargo departamento salario activo } }"
+}
+
+Respuesta 200:
+{
+  "data": {
+    "empleados": [
+      {
+        "id": "1",
+        "nombre": "Maria",
+        "apellido": "Flores",
+        "cargo": "Desarrolladora Senior",
+        "departamento": "TI",
+        "salario": 8500.0,
+        "activo": true
+      }
+    ]
+  }
+}
+
+--------------------------------------------------------------------
+2. Listar empleados filtrados por departamento
+--------------------------------------------------------------------
+
+{
+  "query": "query($dept: String) { empleados(departamento: $dept) { id nombre apellido } }",
+  "variables": { "dept": "TI" }
+}
+
+--------------------------------------------------------------------
+3. Obtener un empleado por ID
+--------------------------------------------------------------------
+
+{
+  "query": "query($id: ID!) { empleado(id: $id) { id nombre apellido ci cargo departamento fechaIngreso salario activo createdAt updatedAt } }",
+  "variables": { "id": "1" }
+}
+
+Si no existe, retorna:
+{
+  "data": { "empleado": null }
+}
+
+--------------------------------------------------------------------
+4. Filtrar empleados por cargo
+--------------------------------------------------------------------
+
+{
+  "query": "query($cargo: String!) { empleadosPorCargo(cargo: $cargo) { id nombre apellido salario } }",
+  "variables": { "cargo": "Desarrolladora Senior" }
+}
+
+--------------------------------------------------------------------
+5. Solo pedir los campos que necesitas (sin over-fetching)
+--------------------------------------------------------------------
+
+{
+  "query": "{ empleados { nombre salario } }"
+}
+
+Respuesta — solo los dos campos pedidos:
+{
+  "data": {
+    "empleados": [
+      { "nombre": "Maria", "salario": 8500.0 }
+    ]
+  }
+}
+
+
+====================================================================
+  MUTATIONS
+====================================================================
+
+--------------------------------------------------------------------
+6. Crear un empleado (datos válidos)
+--------------------------------------------------------------------
+
+{
+  "query": "mutation($input: EmpleadoInputType!) { crearEmpleado(input: $input) { empleado { id nombre activo } errors } }",
+  "variables": {
+    "input": {
+      "nombre": "Maria",
+      "apellido": "Flores",
+      "ci": "4521789",
+      "cargo": "Desarrolladora Senior",
+      "departamento": "TI",
+      "fechaIngreso": "2023-03-15",
+      "salario": 8500.00
+    }
+  }
+}
+
+Respuesta 200 (éxito):
+{
+  "data": {
+    "crearEmpleado": {
+      "empleado": { "id": "1", "nombre": "Maria", "activo": true },
+      "errors": []
+    }
+  }
+}
+
+--------------------------------------------------------------------
+7. Crear empleado — errores de validación
+--------------------------------------------------------------------
+
+{
+  "query": "mutation($input: EmpleadoInputType!) { crearEmpleado(input: $input) { empleado { id } errors } }",
+  "variables": {
+    "input": {
+      "nombre": "Juan",
+      "apellido": "Perez",
+      "ci": "4521789",
+      "cargo": "Analista",
+      "departamento": "RRHH",
+      "fechaIngreso": "2030-01-01",
+      "salario": -100
+    }
+  }
+}
+
+Respuesta 200 con errores:
+{
+  "data": {
+    "crearEmpleado": {
+      "empleado": null,
+      "errors": [
+        "Ci ya está en uso",
+        "Salario debe ser mayor a 0",
+        "Fecha ingreso no puede ser una fecha futura"
+      ]
+    }
+  }
+}
+
+--------------------------------------------------------------------
+8. Actualizar empleado (solo los campos a modificar)
+--------------------------------------------------------------------
+
+{
+  "query": "mutation($id: ID!, $input: EmpleadoUpdateInputType!) { actualizarEmpleado(id: $id, input: $input) { empleado { id cargo salario } errors } }",
+  "variables": {
+    "id": "1",
+    "input": {
+      "cargo": "Tech Lead",
+      "salario": 9500.00
+    }
+  }
+}
+
+Respuesta si el ID no existe:
+{
+  "data": {
+    "actualizarEmpleado": {
+      "empleado": null,
+      "errors": ["Empleado no encontrado"]
+    }
+  }
+}
+
+--------------------------------------------------------------------
+9. Baja lógica — desactivar empleado
+--------------------------------------------------------------------
+
+{
+  "query": "mutation($id: ID!) { desactivarEmpleado(id: $id) { empleado { id nombre activo } errors } }",
+  "variables": { "id": "1" }
+}
+
+Respuesta 200:
+{
+  "data": {
+    "desactivarEmpleado": {
+      "empleado": { "id": "1", "nombre": "Maria", "activo": false },
+      "errors": []
+    }
+  }
+}
+
+Nota: el registro permanece en MySQL, solo cambia activo a false.
+La query "empleados" ya no lo listará, pero "empleado(id:)" sí lo retorna.
+
+--------------------------------------------------------------------
+10. Reactivar empleado
+--------------------------------------------------------------------
+
+{
+  "query": "mutation($id: ID!) { reactivarEmpleado(id: $id) { empleado { id nombre activo } errors } }",
+  "variables": { "id": "1" }
+}
+
+Si ya está activo:
+{
+  "data": {
+    "reactivarEmpleado": {
+      "empleado": null,
+      "errors": ["El empleado ya está activo"]
+    }
+  }
+}
+
+
+====================================================================
+  INTROSPECCIÓN DEL SCHEMA
+====================================================================
+
+--------------------------------------------------------------------
+11. Ver todos los tipos del schema
+--------------------------------------------------------------------
+
+{
+  "query": "{ __schema { types { name kind } } }"
+}
+
+--------------------------------------------------------------------
+12. Ver los campos de un tipo específico
+--------------------------------------------------------------------
+
+{
+  "query": "{ __type(name: \"Empleado\") { fields { name type { name kind } } } }"
+}
+
+--------------------------------------------------------------------
+13. Ver todas las queries disponibles
+--------------------------------------------------------------------
+
+{
+  "query": "{ __schema { queryType { fields { name description args { name type { name } } } } } }"
+}
+
+--------------------------------------------------------------------
+14. Ver todas las mutations disponibles
+--------------------------------------------------------------------
+
+{
+  "query": "{ __schema { mutationType { fields { name description args { name type { name } } } } } }"
+}
+
+
+====================================================================
+  CÓMO CONSUMIR DESDE POSTMAN
+====================================================================
+
+1. Nuevo request → POST → http://localhost:3002/graphql
+2. Headers → Content-Type: application/json
+3. Body → raw → JSON
+4. Pegar cualquiera de los ejemplos de arriba
+5. Send
+
+Para cargar el schema automáticamente en Postman:
+  Body → GraphQL → escribir { __typename } → Send
+  Luego hacer clic en "Fetch Schema" si aparece el botón.
+
+
+====================================================================
+  CÓMO CONSUMIR DESDE GraphiQL (IDE en el navegador)
+====================================================================
+
+1. Abrir http://localhost:3002/graphiql
+2. Panel izquierdo: escribir la query o mutation (sin el wrapper JSON)
+3. Panel de variables (abajo): escribir el objeto de variables
+4. Ctrl+Enter o botón ► para ejecutar
+
+Ejemplo en GraphiQL:
+  Panel query:
+    query($id: ID!) {
+      empleado(id: $id) {
+        nombre
+        cargo
+        salario
+      }
+    }
+
+  Panel variables:
+    { "id": "1" }
+
+
+====================================================================
+  DIFERENCIA CLAVE VS REST
+====================================================================
+
+REST (Ejemplo 4):
+  GET  /empleados          → siempre retorna TODOS los campos
+  GET  /empleados/:id      → siempre retorna TODOS los campos
+  DELETE /empleados/:id    → baja lógica, código 204 sin body
+
+GraphQL (Ejemplo 5):
+  POST /graphql            → único endpoint para TODO
+  El cliente elige exactamente qué campos recibe
+  No hay over-fetching: pides 2 campos, recibes 2 campos
+  Los errores de validación viajan dentro de "errors": []
+  HTTP siempre responde 200 (los errores van en el body JSON)
+
+====================================================================
